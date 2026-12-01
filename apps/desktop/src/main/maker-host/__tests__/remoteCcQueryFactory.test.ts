@@ -55,6 +55,18 @@ describe('remoteCcQueryFactory cleanup wiring', () => {
     expect(dispose).toBeGreaterThan(cleanup);
   });
 
+  it('detaches an opened bridge when the applied-fingerprint write fails', () => {
+    const write = source.indexOf('writeCcAppliedFingerprint(sessionId, appliedFingerprintToWrite);');
+    const catchBlock = source.indexOf('} catch (err) {', write);
+    const detach = source.indexOf('await detach();', catchBlock);
+    const rethrow = source.indexOf('throw err;', detach);
+
+    expect(write).toBeGreaterThan(-1);
+    expect(catchBlock).toBeGreaterThan(write);
+    expect(detach).toBeGreaterThan(catchBlock);
+    expect(rethrow).toBeGreaterThan(detach);
+  });
+
   it('threads session vendorOptions into buildCcRemoteHttpMcpServers (worker bootstrap race)', () => {
     // 验收实锤回归:factory 必须把 maker-core 透传的 vendorOptions 交给
     // buildCcRemoteHttpMcpServers — worker 首次创建时 DB 标记未写, 现场

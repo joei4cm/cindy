@@ -1763,7 +1763,22 @@ export function getMaker(): Maker {
         const appliedFingerprintToWrite =
           mcpInjectFingerprint ?? (ccMissingDesiredStale ? CC_MCP_DISABLED_FINGERPRINT : undefined);
         if (appliedFingerprintToWrite) {
-          writeCcAppliedFingerprint(sessionId, appliedFingerprintToWrite);
+          try {
+            writeCcAppliedFingerprint(sessionId, appliedFingerprintToWrite);
+          } catch (err) {
+            // The bridge is already open at this point. Detach it before
+            // rethrowing so a local persistence failure cannot leave the SSH
+            // channel and remote bridge process behind (#12571).
+            try {
+              await detach();
+            } catch (detachErr) {
+              desktopMakerLogger.warn('cc remote bridge detach after fingerprint write failure threw', {
+                sessionId,
+                message: detachErr instanceof Error ? detachErr.message : String(detachErr),
+              });
+            }
+            throw err;
+          }
         }
 
         // 把 ssh transport disposer 串进 remoteQuery.close — maker-core 不知道
